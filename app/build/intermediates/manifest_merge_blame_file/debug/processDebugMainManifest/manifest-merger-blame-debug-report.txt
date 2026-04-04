@@ -1,0 +1,250 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.photobooth.app"
+4    android:versionCode="1"
+5    android:versionName="1.0.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="26"
+9        android:targetSdkVersion="34" />
+10
+11    <!-- Camera permissions -->
+12    <uses-feature
+12-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:6:5-85
+13        android:name="android.hardware.camera"
+13-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:6:19-57
+14        android:required="false" />
+14-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:6:58-82
+15    <uses-feature
+15-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:7:5-95
+16        android:name="android.hardware.camera.autofocus"
+16-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:7:19-67
+17        android:required="false" />
+17-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:7:68-92
+18
+19    <uses-permission android:name="android.permission.CAMERA" />
+19-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:8:5-65
+19-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:8:22-62
+20
+21    <!-- Storage permissions -->
+22    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+22-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:11:5-76
+22-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:11:22-73
+23    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+23-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:12:5-75
+23-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:12:22-72
+24    <uses-permission
+24-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:13:5-14:38
+25        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+25-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:13:22-78
+26        android:maxSdkVersion="28" />
+26-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:14:9-35
+27
+28    <!-- USB OTG untuk kamera eksternal (fase 2) -->
+29    <uses-feature
+29-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:17:5-87
+30        android:name="android.hardware.usb.host"
+30-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:17:19-59
+31        android:required="false" />
+31-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:17:60-84
+32
+33    <uses-permission android:name="android.permission.USB_PERMISSION" />
+33-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:18:5-73
+33-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:18:22-70
+34    <!-- Intent filter untuk deteksi kamera UVC saat disambungkan -->
+35
+36
+37    <!-- Bluetooth untuk kontrol kamera (fase 2) -->
+38    <uses-permission android:name="android.permission.BLUETOOTH" />
+38-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:23:5-68
+38-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:23:22-65
+39    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+39-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:24:5-76
+39-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:24:22-73
+40    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+40-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:25:5-73
+40-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:25:22-70
+41
+42    <queries>
+42-->[androidx.camera:camera-extensions:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\9804726c8eb33b8ba7b9b3a6d0aa0865\transformed\camera-extensions-1.3.1\AndroidManifest.xml:22:5-26:15
+43        <intent>
+43-->[androidx.camera:camera-extensions:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\9804726c8eb33b8ba7b9b3a6d0aa0865\transformed\camera-extensions-1.3.1\AndroidManifest.xml:23:9-25:18
+44            <action android:name="androidx.camera.extensions.action.VENDOR_ACTION" />
+44-->[androidx.camera:camera-extensions:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\9804726c8eb33b8ba7b9b3a6d0aa0865\transformed\camera-extensions-1.3.1\AndroidManifest.xml:24:13-86
+44-->[androidx.camera:camera-extensions:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\9804726c8eb33b8ba7b9b3a6d0aa0865\transformed\camera-extensions-1.3.1\AndroidManifest.xml:24:21-83
+45        </intent>
+46    </queries>
+47
+48    <permission
+48-->[androidx.core:core:1.12.0] C:\Users\arisi\.gradle\caches\transforms-4\1afed161c2b22fc4e4fce2f2d880ab07\transformed\core-1.12.0\AndroidManifest.xml:22:5-24:47
+49        android:name="com.photobooth.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+49-->[androidx.core:core:1.12.0] C:\Users\arisi\.gradle\caches\transforms-4\1afed161c2b22fc4e4fce2f2d880ab07\transformed\core-1.12.0\AndroidManifest.xml:23:9-81
+50        android:protectionLevel="signature" />
+50-->[androidx.core:core:1.12.0] C:\Users\arisi\.gradle\caches\transforms-4\1afed161c2b22fc4e4fce2f2d880ab07\transformed\core-1.12.0\AndroidManifest.xml:24:9-44
+51
+52    <uses-permission android:name="com.photobooth.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+52-->[androidx.core:core:1.12.0] C:\Users\arisi\.gradle\caches\transforms-4\1afed161c2b22fc4e4fce2f2d880ab07\transformed\core-1.12.0\AndroidManifest.xml:26:5-97
+52-->[androidx.core:core:1.12.0] C:\Users\arisi\.gradle\caches\transforms-4\1afed161c2b22fc4e4fce2f2d880ab07\transformed\core-1.12.0\AndroidManifest.xml:26:22-94
+53
+54    <application
+54-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:27:5-49:19
+55        android:name="com.photobooth.app.PhotoboothApplication"
+55-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:28:9-46
+56        android:allowBackup="true"
+56-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:29:9-35
+57        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+57-->[androidx.core:core:1.12.0] C:\Users\arisi\.gradle\caches\transforms-4\1afed161c2b22fc4e4fce2f2d880ab07\transformed\core-1.12.0\AndroidManifest.xml:28:18-86
+58        android:dataExtractionRules="@xml/data_extraction_rules"
+58-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:30:9-65
+59        android:debuggable="true"
+60        android:extractNativeLibs="false"
+61        android:fullBackupContent="@xml/backup_rules"
+61-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:31:9-54
+62        android:icon="@mipmap/ic_launcher"
+62-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:32:9-43
+63        android:label="@string/app_name"
+63-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:33:9-41
+64        android:roundIcon="@mipmap/ic_launcher_round"
+64-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:34:9-54
+65        android:supportsRtl="true"
+65-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:35:9-35
+66        android:testOnly="true"
+67        android:theme="@style/Theme.PhotoboothApp" >
+67-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:36:9-51
+68        <activity
+68-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:38:9-48:20
+69            android:name="com.photobooth.app.MainActivity"
+69-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:39:13-41
+70            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+70-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:43:13-87
+71            android:exported="true"
+71-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:40:13-36
+72            android:screenOrientation="landscape"
+72-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:42:13-50
+73            android:theme="@style/Theme.PhotoboothApp" >
+73-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:41:13-55
+74            <intent-filter>
+74-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:44:13-47:29
+75                <action android:name="android.intent.action.MAIN" />
+75-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:45:17-69
+75-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:45:25-66
+76
+77                <category android:name="android.intent.category.LAUNCHER" />
+77-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:46:17-77
+77-->C:\Users\arisi\Documents\KLKB\photobooth-app\photobooth-android\app\src\main\AndroidManifest.xml:46:27-74
+78            </intent-filter>
+79        </activity>
+80
+81        <uses-library
+81-->[androidx.camera:camera-extensions:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\9804726c8eb33b8ba7b9b3a6d0aa0865\transformed\camera-extensions-1.3.1\AndroidManifest.xml:29:9-31:40
+82            android:name="androidx.camera.extensions.impl"
+82-->[androidx.camera:camera-extensions:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\9804726c8eb33b8ba7b9b3a6d0aa0865\transformed\camera-extensions-1.3.1\AndroidManifest.xml:30:13-59
+83            android:required="false" />
+83-->[androidx.camera:camera-extensions:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\9804726c8eb33b8ba7b9b3a6d0aa0865\transformed\camera-extensions-1.3.1\AndroidManifest.xml:31:13-37
+84
+85        <service
+85-->[androidx.camera:camera-camera2:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\e663d86d7d16152bb967d5ac84f37417\transformed\camera-camera2-1.3.1\AndroidManifest.xml:24:9-33:19
+86            android:name="androidx.camera.core.impl.MetadataHolderService"
+86-->[androidx.camera:camera-camera2:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\e663d86d7d16152bb967d5ac84f37417\transformed\camera-camera2-1.3.1\AndroidManifest.xml:25:13-75
+87            android:enabled="false"
+87-->[androidx.camera:camera-camera2:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\e663d86d7d16152bb967d5ac84f37417\transformed\camera-camera2-1.3.1\AndroidManifest.xml:26:13-36
+88            android:exported="false" >
+88-->[androidx.camera:camera-camera2:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\e663d86d7d16152bb967d5ac84f37417\transformed\camera-camera2-1.3.1\AndroidManifest.xml:27:13-37
+89            <meta-data
+89-->[androidx.camera:camera-camera2:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\e663d86d7d16152bb967d5ac84f37417\transformed\camera-camera2-1.3.1\AndroidManifest.xml:30:13-32:89
+90                android:name="androidx.camera.core.impl.MetadataHolderService.DEFAULT_CONFIG_PROVIDER"
+90-->[androidx.camera:camera-camera2:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\e663d86d7d16152bb967d5ac84f37417\transformed\camera-camera2-1.3.1\AndroidManifest.xml:31:17-103
+91                android:value="androidx.camera.camera2.Camera2Config$DefaultProvider" />
+91-->[androidx.camera:camera-camera2:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\e663d86d7d16152bb967d5ac84f37417\transformed\camera-camera2-1.3.1\AndroidManifest.xml:32:17-86
+92        </service>
+93
+94        <activity
+94-->[androidx.compose.ui:ui-tooling-android:1.6.1] C:\Users\arisi\.gradle\caches\transforms-4\1827c989d5351c5006b5c894860a834c\transformed\ui-tooling-release\AndroidManifest.xml:23:9-25:39
+95            android:name="androidx.compose.ui.tooling.PreviewActivity"
+95-->[androidx.compose.ui:ui-tooling-android:1.6.1] C:\Users\arisi\.gradle\caches\transforms-4\1827c989d5351c5006b5c894860a834c\transformed\ui-tooling-release\AndroidManifest.xml:24:13-71
+96            android:exported="true" />
+96-->[androidx.compose.ui:ui-tooling-android:1.6.1] C:\Users\arisi\.gradle\caches\transforms-4\1827c989d5351c5006b5c894860a834c\transformed\ui-tooling-release\AndroidManifest.xml:25:13-36
+97        <activity
+97-->[androidx.compose.ui:ui-test-manifest:1.6.1] C:\Users\arisi\.gradle\caches\transforms-4\e2cdb9b66610c8c18ea5cd65e73ee1f3\transformed\ui-test-manifest-1.6.1\AndroidManifest.xml:23:9-25:39
+98            android:name="androidx.activity.ComponentActivity"
+98-->[androidx.compose.ui:ui-test-manifest:1.6.1] C:\Users\arisi\.gradle\caches\transforms-4\e2cdb9b66610c8c18ea5cd65e73ee1f3\transformed\ui-test-manifest-1.6.1\AndroidManifest.xml:24:13-63
+99            android:exported="true" />
+99-->[androidx.compose.ui:ui-test-manifest:1.6.1] C:\Users\arisi\.gradle\caches\transforms-4\e2cdb9b66610c8c18ea5cd65e73ee1f3\transformed\ui-test-manifest-1.6.1\AndroidManifest.xml:25:13-36
+100
+101        <provider
+101-->[androidx.emoji2:emoji2:1.3.0] C:\Users\arisi\.gradle\caches\transforms-4\9f39ef2cf8a60d8bf55127e45844b9a2\transformed\emoji2-1.3.0\AndroidManifest.xml:24:9-32:20
+102            android:name="androidx.startup.InitializationProvider"
+102-->[androidx.emoji2:emoji2:1.3.0] C:\Users\arisi\.gradle\caches\transforms-4\9f39ef2cf8a60d8bf55127e45844b9a2\transformed\emoji2-1.3.0\AndroidManifest.xml:25:13-67
+103            android:authorities="com.photobooth.app.androidx-startup"
+103-->[androidx.emoji2:emoji2:1.3.0] C:\Users\arisi\.gradle\caches\transforms-4\9f39ef2cf8a60d8bf55127e45844b9a2\transformed\emoji2-1.3.0\AndroidManifest.xml:26:13-68
+104            android:exported="false" >
+104-->[androidx.emoji2:emoji2:1.3.0] C:\Users\arisi\.gradle\caches\transforms-4\9f39ef2cf8a60d8bf55127e45844b9a2\transformed\emoji2-1.3.0\AndroidManifest.xml:27:13-37
+105            <meta-data
+105-->[androidx.emoji2:emoji2:1.3.0] C:\Users\arisi\.gradle\caches\transforms-4\9f39ef2cf8a60d8bf55127e45844b9a2\transformed\emoji2-1.3.0\AndroidManifest.xml:29:13-31:52
+106                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+106-->[androidx.emoji2:emoji2:1.3.0] C:\Users\arisi\.gradle\caches\transforms-4\9f39ef2cf8a60d8bf55127e45844b9a2\transformed\emoji2-1.3.0\AndroidManifest.xml:30:17-75
+107                android:value="androidx.startup" />
+107-->[androidx.emoji2:emoji2:1.3.0] C:\Users\arisi\.gradle\caches\transforms-4\9f39ef2cf8a60d8bf55127e45844b9a2\transformed\emoji2-1.3.0\AndroidManifest.xml:31:17-49
+108            <meta-data
+108-->[androidx.lifecycle:lifecycle-process:2.7.0] C:\Users\arisi\.gradle\caches\transforms-4\aab0f1114d892cdd46e6770d438e7762\transformed\lifecycle-process-2.7.0\AndroidManifest.xml:29:13-31:52
+109                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+109-->[androidx.lifecycle:lifecycle-process:2.7.0] C:\Users\arisi\.gradle\caches\transforms-4\aab0f1114d892cdd46e6770d438e7762\transformed\lifecycle-process-2.7.0\AndroidManifest.xml:30:17-78
+110                android:value="androidx.startup" />
+110-->[androidx.lifecycle:lifecycle-process:2.7.0] C:\Users\arisi\.gradle\caches\transforms-4\aab0f1114d892cdd46e6770d438e7762\transformed\lifecycle-process-2.7.0\AndroidManifest.xml:31:17-49
+111            <meta-data
+111-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\aa51ec057c1cf458d0dec698f50de86f\transformed\profileinstaller-1.3.1\AndroidManifest.xml:29:13-31:52
+112                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+112-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\aa51ec057c1cf458d0dec698f50de86f\transformed\profileinstaller-1.3.1\AndroidManifest.xml:30:17-85
+113                android:value="androidx.startup" />
+113-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\aa51ec057c1cf458d0dec698f50de86f\transformed\profileinstaller-1.3.1\AndroidManifest.xml:31:17-49
+114        </provider>
+115
+116        <service
+116-->[androidx.room:room-runtime:2.6.1] C:\Users\arisi\.gradle\caches\transforms-4\5292f386c9fac475e9743693aa0ae9d1\transformed\room-runtime-2.6.1\AndroidManifest.xml:24:9-28:63
+117            android:name="androidx.room.MultiInstanceInvalidationService"
+117-->[androidx.room:room-runtime:2.6.1] C:\Users\arisi\.gradle\caches\transforms-4\5292f386c9fac475e9743693aa0ae9d1\transformed\room-runtime-2.6.1\AndroidManifest.xml:25:13-74
+118            android:directBootAware="true"
+118-->[androidx.room:room-runtime:2.6.1] C:\Users\arisi\.gradle\caches\transforms-4\5292f386c9fac475e9743693aa0ae9d1\transformed\room-runtime-2.6.1\AndroidManifest.xml:26:13-43
+119            android:exported="false" />
+119-->[androidx.room:room-runtime:2.6.1] C:\Users\arisi\.gradle\caches\transforms-4\5292f386c9fac475e9743693aa0ae9d1\transformed\room-runtime-2.6.1\AndroidManifest.xml:27:13-37
+120
+121        <receiver
+121-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\aa51ec057c1cf458d0dec698f50de86f\transformed\profileinstaller-1.3.1\AndroidManifest.xml:34:9-52:20
+122            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+122-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\aa51ec057c1cf458d0dec698f50de86f\transformed\profileinstaller-1.3.1\AndroidManifest.xml:35:13-76
+123            android:directBootAware="false"
+123-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\aa51ec057c1cf458d0dec698f50de86f\transformed\profileinstaller-1.3.1\AndroidManifest.xml:36:13-44
+124            android:enabled="true"
+124-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\aa51ec057c1cf458d0dec698f50de86f\transformed\profileinstaller-1.3.1\AndroidManifest.xml:37:13-35
+125            android:exported="true"
+125-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\aa51ec057c1cf458d0dec698f50de86f\transformed\profileinstaller-1.3.1\AndroidManifest.xml:38:13-36
+126            android:permission="android.permission.DUMP" >
+126-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\aa51ec057c1cf458d0dec698f50de86f\transformed\profileinstaller-1.3.1\AndroidManifest.xml:39:13-57
+127            <intent-filter>
+127-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\aa51ec057c1cf458d0dec698f50de86f\transformed\profileinstaller-1.3.1\AndroidManifest.xml:40:13-42:29
+128                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+128-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\aa51ec057c1cf458d0dec698f50de86f\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:17-91
+128-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\aa51ec057c1cf458d0dec698f50de86f\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:25-88
+129            </intent-filter>
+130            <intent-filter>
+130-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\aa51ec057c1cf458d0dec698f50de86f\transformed\profileinstaller-1.3.1\AndroidManifest.xml:43:13-45:29
+131                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+131-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\aa51ec057c1cf458d0dec698f50de86f\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:17-85
+131-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\aa51ec057c1cf458d0dec698f50de86f\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:25-82
+132            </intent-filter>
+133            <intent-filter>
+133-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\aa51ec057c1cf458d0dec698f50de86f\transformed\profileinstaller-1.3.1\AndroidManifest.xml:46:13-48:29
+134                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+134-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\aa51ec057c1cf458d0dec698f50de86f\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:17-88
+134-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\aa51ec057c1cf458d0dec698f50de86f\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:25-85
+135            </intent-filter>
+136            <intent-filter>
+136-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\aa51ec057c1cf458d0dec698f50de86f\transformed\profileinstaller-1.3.1\AndroidManifest.xml:49:13-51:29
+137                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+137-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\aa51ec057c1cf458d0dec698f50de86f\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:17-95
+137-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\arisi\.gradle\caches\transforms-4\aa51ec057c1cf458d0dec698f50de86f\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:25-92
+138            </intent-filter>
+139        </receiver>
+140    </application>
+141
+142</manifest>

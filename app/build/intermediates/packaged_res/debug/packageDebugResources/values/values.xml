@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#000000</color>
+    <color name="black">#000000</color>
+    <color name="ic_launcher_background">#196CB0</color>
+    <color name="primary">#196cb0</color>
+    <color name="secondary">#4283b8</color>
+    <color name="surface">#1a1a1a</color>
+    <color name="white">#FFFFFF</color>
+    <string name="app_name">Photobooth</string>
+    <string name="approve">Approve</string>
+    <string name="capture">Capture</string>
+    <string name="countdown_smile">😃</string>
+    <string name="frontpage_title">Hey!\nLet\'s take some pictures! 📷</string>
+    <string name="gallery">Gallery</string>
+    <string name="gallery_empty">Empty, Zero, Nada! 🤷‍♂️\nLet\'s take some pictures! 📷💕</string>
+    <string name="retake">Retake</string>
+    <string name="settings">Settings</string>
+    <style name="Theme.PhotoboothApp" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/black</item>
+    </style>
+</resources>

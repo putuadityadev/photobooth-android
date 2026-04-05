@@ -12,8 +12,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
@@ -25,8 +27,8 @@ class FrontpageViewModel @Inject constructor(
     val sessions: StateFlow<List<BoothSession>> = sessionRepository.getAllSessions()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val appSettings = appSettingsRepository.getSettings()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), com.photobooth.app.ui.screens.settings.AppSettings())
+    val appSettings: StateFlow<com.photobooth.app.ui.screens.settings.AppSettings?> = appSettingsRepository.getSettings()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     // Session yang sedang dipilih (null = belum pilih session)
     private val _selectedSession = MutableStateFlow<BoothSession?>(null)
@@ -41,4 +43,21 @@ class FrontpageViewModel @Inject constructor(
     }
 
     fun getActiveFeatures(session: BoothSession): List<SessionFeature> = session.activeFeatures()
+
+    /**
+     * Update camera source dari camera selection dialog.
+     * @param source "front", "back", atau "uvc"
+     * @param externalCameraId ID kamera eksternal (e.g. "usb_3003"), null jika bukan UVC
+     */
+    fun updateCameraSource(source: String, externalCameraId: String?) {
+        viewModelScope.launch {
+            val current = appSettingsRepository.getSettings().first()
+            appSettingsRepository.updateSettings(
+                current.copy(
+                    cameraSource = source,
+                    externalCameraId = externalCameraId ?: current.externalCameraId
+                )
+            )
+        }
+    }
 }

@@ -448,17 +448,19 @@ private fun CameraSourceSelector(
             Text(
                 "1. Update firmware kamera ke versi terbaru\n" +
                 "2. Di kamera Sony:\n" +
-                "   MENU → Network → Ctrl w/ Smartphone → OFF\n" +
-                "   MENU → Setup → USB Connection → PC Remote\n" +
-                "   (bukan 'USB Streaming' — mode itu untuk HDMI capture card)\n" +
+                "   • Putar dial ke mode VIDEO\n" +
+                "   • MENU → Network → USB Streaming → ON\n" +
+                "   • Layar kamera akan menampilkan 'USB Streaming: Standby'\n" +
+                "   ⚠️ JANGAN gunakan 'PC Remote' — itu mode PTP, bukan UVC!\n" +
                 "3. Di Canon: pilih mode 'Movie' lalu sambungkan USB\n" +
-                "4. Sambungkan kabel USB-C ke HP\n" +
+                "4. Sambungkan kabel USB-C ke tablet\n" +
                 "5. Izinkan akses USB saat muncul dialog\n" +
                 "6. Tekan tombol 'Refresh' di atas\n" +
                 "7. Kamera akan muncul di daftar USB di atas\n\n" +
-                "⚠️ Mode 'PC Remote' di Sony berbeda dari 'USB Streaming'.\n" +
-                "PC Remote = kontrol kamera via USB (UVC compatible)\n" +
-                "USB Streaming = webcam mode (mungkin tidak terdeteksi sebagai UVC di HP)",
+                "💡 Jika menu 'USB Streaming' tidak muncul:\n" +
+                "   - Pastikan dial kamera di mode VIDEO\n" +
+                "   - Matikan Bluetooth/Wi-Fi di kamera\n" +
+                "   - Cek firmware sudah versi 2.0+",
                 color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp
             )
         }

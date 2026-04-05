@@ -50,10 +50,10 @@ class CaptureViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(CaptureUiState())
     val uiState: StateFlow<CaptureUiState> = _uiState.asStateFlow()
 
-    // Expose camera source agar CaptureScreen bisa re-bind saat berubah
-    val cameraSource: StateFlow<String> = appSettingsRepository.getSettings()
+    // Expose camera source agar CaptureScreen bisa re-bind saat berubah. Pakai null sbg initial state.
+    val cameraSource: StateFlow<String?> = appSettingsRepository.getSettings()
         .map { it.cameraSource }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "back")
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     private var imageCapture: ImageCapture? = null
     private var countdownJob: Job? = null
@@ -86,9 +86,12 @@ class CaptureViewModel @Inject constructor(
         }
     }
 
-    fun bindCamera(context: Context, lifecycleOwner: LifecycleOwner, previewView: androidx.camera.view.PreviewView) {
+    // ═══════════════════════════════════════════════════════════════════════
+    //  UVC CAMERA — Completely separate path, NO CameraX involvement
+    // ═══════════════════════════════════════════════════════════════════════
+    fun bindUvcCamera() {
         if (isCameraBinding) {
-            Timber.d("Camera binding already in progress, skipping")
+            Timber.d("UVC binding already in progress, skipping")
             return
         }
         
@@ -96,118 +99,116 @@ class CaptureViewModel @Inject constructor(
             isCameraBinding = true
             isCameraReady = false
             
-            // Force unbind all cameras first to clear any stuck state
-            withContext(Dispatchers.Main) {
-                try {
-                    val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
-                    val cameraProvider = cameraProviderFuture.get()
-                    cameraProvider.unbindAll()
-                    Timber.d("Force unbind all cameras before binding")
-                    delay(500) // Wait for unbind to complete
-                } catch (e: Exception) {
-                    Timber.e(e, "Error during force unbind")
-                }
+            val settings = appSettingsRepository.getSettings().first()
+            Timber.d("bindUvcCamera called, externalCameraId: ${settings.externalCameraId}")
+            
+            uvcCameraHelper.onCameraOpened = {
+                isCameraReady = true
+                _uiState.update { it.copy(error = null) }
+                Timber.d("✅ UVC camera opened and ready")
             }
+            uvcCameraHelper.onCameraError = { errorTxt ->
+                isCameraReady = false
+                _uiState.update { it.copy(error = errorTxt) }
+                Timber.e("❌ UVC camera error: $errorTxt")
+            }
+
+            uvcCameraHelper.init()
+            val devices = uvcCameraHelper.getConnectedDevices()
+            val extId = settings.externalCameraId
+            val targetDevice = devices.find { "usb_${it.deviceId}" == extId }
+            
+            if (targetDevice != null) {
+                Timber.d("Found UVC target device: ${targetDevice.deviceName}, requesting permission...")
+                uvcCameraHelper.requestPermission(targetDevice)
+            } else {
+                Timber.w("No UVC device found matching ID: $extId. Available: ${devices.map { it.deviceName }}")
+                _uiState.update { it.copy(error = "Kamera USB tidak terdeteksi. Pastikan kabel terhubung dengan benar.") }
+            }
+            
+            isCameraBinding = false
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    //  CAMERAX — Only called when NOT in UVC mode
+    // ═══════════════════════════════════════════════════════════════════════
+    fun bindCameraX(context: Context, lifecycleOwner: LifecycleOwner, previewView: androidx.camera.view.PreviewView) {
+        if (isCameraBinding) {
+            Timber.d("CameraX binding already in progress, skipping")
+            return
+        }
+        
+        viewModelScope.launch {
+            isCameraBinding = true
+            isCameraReady = false
             
             val settings = appSettingsRepository.getSettings().first()
-            Timber.d("bindCamera called with source: ${settings.cameraSource}")
+            val effectiveSource = settings.cameraSource
+            Timber.d("bindCameraX called with source: $effectiveSource")
             
-            // Force front camera if UVC not available (photobooth needs selfie camera)
-            val effectiveSource = if (settings.cameraSource == "uvc" && !uvcCameraHelper.isConnected) {
-                Timber.w("UVC not available, fallback to front camera")
-                "front"
-            } else {
-                settings.cameraSource
+            // Safety: jangan panggil CameraX jika UVC
+            if (effectiveSource == "uvc") {
+                Timber.e("bindCameraX called but source is UVC! Aborting to prevent bus conflict.")
+                isCameraBinding = false
+                return@launch
             }
             
-            if (effectiveSource == "uvc") {
-                // Gunakan UVC Camera
-                withContext(Dispatchers.Main) {
+            // Release UVC jika sebelumnya aktif
+            uvcCameraHelper.release()
+            
+            val cameraSelector = when (effectiveSource) {
+                "front" -> CameraSelector.DEFAULT_FRONT_CAMERA
+                "external" -> CameraSelector.Builder().requireLensFacing(CameraSelector.LENS_FACING_EXTERNAL).build()
+                else -> CameraSelector.DEFAULT_BACK_CAMERA
+            }
+
+            withContext(Dispatchers.Main) {
+                val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
+                
+                val timeoutJob = launch {
+                    delay(10000)
+                    Timber.e("Camera binding timeout after 10 seconds")
+                    _uiState.update { it.copy(error = "Camera timeout. Please restart app.") }
+                    isCameraBinding = false
+                    isCameraReady = false
+                }
+                
+                cameraProviderFuture.addListener({
+                    timeoutJob.cancel()
                     try {
-                        ProcessCameraProvider.getInstance(context).get().unbindAll()
-                    } catch (e: Exception) { Timber.e(e) }
-                }
-                
-                uvcCameraHelper.init()
-                val devices = uvcCameraHelper.getConnectedDevices()
-                val extId = settings.externalCameraId
-                val targetDevice = devices.find { "usb_${it.deviceId}" == extId }
-                
-                if (targetDevice != null) {
-                    val usbManager = context.getSystemService(Context.USB_SERVICE) as android.hardware.usb.UsbManager
-                    if (!usbManager.hasPermission(targetDevice)) {
-                         Timber.w("Membutuhkan UVC permission. Harap cabut lalu colok kembali kamera.")
-                         _uiState.update { it.copy(error = "Kamera USB perlu diizinkan (cabut & colok kabel lagi)") }
-                    }
-                } else {
-                    _uiState.update { it.copy(error = "Kamera USB tidak terdeteksi. Pastikan kabel terhubung dengan benar.") }
-                }
-
-            } else {
-                // Gunakan CameraX
-                uvcCameraHelper.release()
-                
-                val cameraSelector = when (effectiveSource) {
-                    "front" -> CameraSelector.DEFAULT_FRONT_CAMERA
-                    "external" -> CameraSelector.Builder().requireLensFacing(CameraSelector.LENS_FACING_EXTERNAL).build()
-                    else -> CameraSelector.DEFAULT_BACK_CAMERA
-                }
-
-                withContext(Dispatchers.Main) {
-                    val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
-                    
-                    // Add timeout handling
-                    val timeoutJob = launch {
-                        delay(10000) // 10 second timeout
-                        Timber.e("Camera binding timeout after 10 seconds")
-                        _uiState.update { it.copy(error = "Camera timeout. Please restart app.") }
-                        isCameraBinding = false
-                        isCameraReady = false
-                    }
-                    
-                    cameraProviderFuture.addListener({
-                        timeoutJob.cancel() // Cancel timeout if successful
-                        try {
-                            val cameraProvider = cameraProviderFuture.get()
-                            Timber.d("CameraProvider obtained")
-                            
-                            val preview = Preview.Builder().build().also {
-                                it.setSurfaceProvider(previewView.surfaceProvider)
-                            }
-                            Timber.d("Preview created and surface provider set")
-                            
-                            imageCapture = ImageCapture.Builder()
-                                .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
-                                .setTargetRotation(android.view.Surface.ROTATION_0)
-                                .setFlashMode(ImageCapture.FLASH_MODE_OFF)
-                                .build()
-                            Timber.d("ImageCapture created: $imageCapture")
-                            
-                            cameraProvider.unbindAll()
-                            Timber.d("Unbinding all previous cameras")
-                            
-                            camera = cameraProvider.bindToLifecycle(lifecycleOwner, cameraSelector, preview, imageCapture)
-                            Timber.d("Camera bound to lifecycle")
-                            
-                            // Wait for camera to be fully initialized
-                            viewModelScope.launch {
-                                delay(1500) // Give camera more time to initialize
-                                isCameraReady = true
-                                Timber.d("✅ Camera marked as ready after delay")
-                            }
-                            
-                            Timber.d("Camera bound successfully: $effectiveSource")
-                            _uiState.update { it.copy(error = null) }
-                        } catch (e: Exception) {
-                            Timber.e(e, "❌ Camera bind failed")
-                            _uiState.update { it.copy(error = "Camera failed: ${e.message}") }
-                            isCameraReady = false
-                            imageCapture = null
-                        } finally {
-                            isCameraBinding = false
+                        val cameraProvider = cameraProviderFuture.get()
+                        Timber.d("CameraProvider obtained")
+                        
+                        val preview = Preview.Builder().build().also {
+                            it.setSurfaceProvider(previewView.surfaceProvider)
                         }
-                    }, ContextCompat.getMainExecutor(context))
-                }
+                        
+                        imageCapture = ImageCapture.Builder()
+                            .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+                            .setTargetRotation(android.view.Surface.ROTATION_0)
+                            .setFlashMode(ImageCapture.FLASH_MODE_OFF)
+                            .build()
+                        
+                        cameraProvider.unbindAll()
+                        camera = cameraProvider.bindToLifecycle(lifecycleOwner, cameraSelector, preview, imageCapture)
+                        
+                        viewModelScope.launch {
+                            delay(1500)
+                            isCameraReady = true
+                            Timber.d("✅ CameraX marked as ready after delay")
+                        }
+                        
+                        _uiState.update { it.copy(error = null) }
+                    } catch (e: Exception) {
+                        Timber.e(e, "❌ CameraX bind failed")
+                        _uiState.update { it.copy(error = "Camera failed: ${e.message}") }
+                        isCameraReady = false
+                        imageCapture = null
+                    } finally {
+                        isCameraBinding = false
+                    }
+                }, ContextCompat.getMainExecutor(context))
             }
         }
     }
@@ -228,8 +229,6 @@ class CaptureViewModel @Inject constructor(
 
     private fun capturePhoto() {
         Timber.d("capturePhoto called, isCameraReady=$isCameraReady")
-        Timber.d("Camera instance: $camera")
-        Timber.d("ImageCapture instance: $imageCapture")
         
         if (!isCameraReady) {
             Timber.w("Camera not ready yet, skipping capture")
@@ -237,8 +236,8 @@ class CaptureViewModel @Inject constructor(
             return
         }
         
-        if (camera == null) {
-            Timber.e("Camera is null!")
+        if (camera == null && !uvcCameraHelper.isConnected) {
+            Timber.e("Camera is null and UVC not connected!")
             _uiState.update { it.copy(error = "Camera not initialized") }
             return
         }
@@ -260,7 +259,7 @@ class CaptureViewModel @Inject constructor(
                 }
             }
         } else {
-            // Gunakan CameraX - capture to memory instead of file
+            // Gunakan CameraX
             val capture = imageCapture
             if (capture == null) {
                 Timber.e("ImageCapture is null, camera not ready")
@@ -268,24 +267,18 @@ class CaptureViewModel @Inject constructor(
                 return
             }
             
-            Timber.d("Taking picture with CameraX (in-memory capture)")
-            Timber.d("CameraX version: ${androidx.camera.core.CameraX::class.java.`package`?.implementationVersion}")
-            
             try {
-                Timber.d("About to call takePicture (in-memory)...")
                 capture.takePicture(
                     ContextCompat.getMainExecutor(context),
                     object : ImageCapture.OnImageCapturedCallback() {
                         override fun onCaptureSuccess(image: ImageProxy) {
                             Timber.d("✅ Image captured successfully in memory")
                             try {
-                                // Convert ImageProxy to Bitmap and save to file
                                 val bitmap = imageProxyToBitmap(image)
                                 val outputFile = File(context.filesDir, "capture_${UUID.randomUUID()}.jpg")
                                 FileOutputStream(outputFile).use { 
                                     bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) 
                                 }
-                                Timber.d("✅ Image saved to file: ${outputFile.absolutePath}, size: ${outputFile.length()}")
                                 image.close()
                                 handlePhotoCaptured(outputFile.absolutePath)
                             } catch (e: Exception) {
@@ -296,20 +289,13 @@ class CaptureViewModel @Inject constructor(
                         }
         
                         override fun onError(exception: ImageCaptureException) {
-                            Timber.e(exception, "❌ Capture failed with error code: ${exception.imageCaptureError}")
-                            Timber.e("Error message: ${exception.message}")
-                            Timber.e("Error cause: ${exception.cause}")
+                            Timber.e(exception, "❌ Capture failed")
                             _uiState.update { it.copy(error = "Capture failed: ${exception.message}") }
                         }
                     }
                 )
-                Timber.d("takePicture() method returned successfully (async operation started)")
             } catch (e: Exception) {
                 Timber.e(e, "❌ Exception calling takePicture")
-                Timber.e("Exception type: ${e.javaClass.simpleName}")
-                Timber.e("Exception message: ${e.message}")
-                Timber.e("Exception cause: ${e.cause}")
-                e.printStackTrace()
                 _uiState.update { it.copy(error = "Capture exception: ${e.message}") }
             }
         }
@@ -335,12 +321,10 @@ class CaptureViewModel @Inject constructor(
                 it.copy(capturedImages = newCaptured, currentCaptureIndex = nextIndex)
             }
             viewModelScope.launch {
-                // Boomerang: burst tanpa countdown, langsung foto berikutnya
-                // GIF dan Collage: countdown normal
                 val delayMs = if (currentState.captureMode == CaptureMode.VIDEO) 200L else 800L
                 delay(delayMs)
                 if (currentState.captureMode == CaptureMode.VIDEO) {
-                    capturePhoto() // burst langsung
+                    capturePhoto()
                 } else {
                     startCountdown()
                 }
@@ -355,7 +339,6 @@ class CaptureViewModel @Inject constructor(
                 val mode = _uiState.value.captureMode
                 val groupId = UUID.randomUUID().toString()
 
-                // Simpan foto asli (raw) ke group
                 imagePaths.forEach { rawPath ->
                     mediaRepository.saveMedia(
                         filePath = rawPath,
@@ -363,11 +346,9 @@ class CaptureViewModel @Inject constructor(
                         groupId = groupId,
                         isRawCapture = true
                     )
-                    // Langsung dikirim ke Gallery HP
                     mediaRepository.saveToGallery(rawPath)
                 }
 
-                // Buat dan simpan hasil akhir (dengan frame)
                 val resultFile = when (mode) {
                     CaptureMode.COLLAGE -> buildCollage(imagePaths, session)
                     CaptureMode.ANIMATION -> buildGifFromCollages(imagePaths, session)
@@ -381,7 +362,6 @@ class CaptureViewModel @Inject constructor(
                     isRawCapture = false
                 )
                 
-                // Simpan hasil akhir ke Gallery HP
                 mediaRepository.saveToGallery(resultFile.absolutePath)
                 _uiState.update { it.copy(isProcessing = false, resultMediaId = mediaId) }
             } catch (e: Exception) {
@@ -397,10 +377,8 @@ class CaptureViewModel @Inject constructor(
         val result = Bitmap.createBitmap(canvas_w, canvas_h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(result)
 
-        // Background
         canvas.drawColor(android.graphics.Color.WHITE)
 
-        // Background image jika ada
         session.backgroundUri?.let { uri ->
             try {
                 val bgBitmap = BitmapFactory.decodeFile(uri)
@@ -411,13 +389,10 @@ class CaptureViewModel @Inject constructor(
             } catch (e: Exception) { Timber.e(e) }
         }
 
-        // Render sesuai urutan layer — frameOnTop menentukan apakah frame di atas atau bawah foto
         if (session.frameOnTop) {
-            // Foto dulu, frame di atas
             drawPhotoSlots(canvas, imagePaths, session.layout.slots, session)
             drawFrame(canvas, session, canvas_w, canvas_h)
         } else {
-            // Frame dulu, foto di atas
             drawFrame(canvas, session, canvas_w, canvas_h)
             drawPhotoSlots(canvas, imagePaths, session.layout.slots, session)
         }
@@ -427,21 +402,16 @@ class CaptureViewModel @Inject constructor(
         return outputFile
     }
 
-    /**
-     * GIF sederhana — setiap foto asli langsung jadi frame GIF (tanpa template/frame).
-     * Hasilnya adalah slideshow GIF dari foto-foto yang diambil.
-     */
     private fun buildGifFromCollages(imagePaths: List<String>, session: BoothSession): File {
         val outputFile = File(context.filesDir, "gif_${UUID.randomUUID()}.gif")
         try {
             val encoder = AnimatedGifEncoder()
             encoder.start(outputFile.absolutePath)
-            encoder.setDelay(600) // 600ms per frame
-            encoder.setRepeat(0)  // loop forever
+            encoder.setDelay(600)
+            encoder.setRepeat(0)
 
             imagePaths.forEach { path ->
                 val bitmap = BitmapFactory.decodeFile(path) ?: return@forEach
-                // Scale ke ukuran yang wajar untuk GIF
                 val maxSize = 720
                 val scale = minOf(maxSize.toFloat() / bitmap.width, maxSize.toFloat() / bitmap.height, 1f)
                 val scaled = if (scale < 1f) {
@@ -457,20 +427,14 @@ class CaptureViewModel @Inject constructor(
         return outputFile
     }
 
-    /**
-     * Boomerang — buat GIF dari foto burst yang diputar maju lalu mundur.
-     * Hasilnya adalah GIF yang loop bolak-balik.
-     */
     private fun buildBoomerang(imagePaths: List<String>, session: BoothSession): File {
         val outputFile = File(context.filesDir, "boomerang_${UUID.randomUUID()}.gif")
         try {
             val encoder = AnimatedGifEncoder()
             encoder.start(outputFile.absolutePath)
-            encoder.setDelay(80) // 80ms per frame = ~12fps, cepat seperti boomerang
+            encoder.setDelay(80)
             encoder.setRepeat(0)
 
-            // Maju: frame 1,2,3,4,5,6
-            // Mundur: frame 5,4,3,2 (tidak repeat ujung)
             val forwardFrames = imagePaths
             val reverseFrames = imagePaths.dropLast(1).drop(1).reversed()
             val allFrames = forwardFrames + reverseFrames
@@ -492,7 +456,6 @@ class CaptureViewModel @Inject constructor(
         return outputFile
     }
 
-    // Helper: render collage ke Bitmap (tanpa simpan ke file)
     private fun buildCollageBitmap(imagePaths: List<String>, session: BoothSession): Bitmap {
         val canvas_w = session.canvasWidth
         val canvas_h = session.canvasHeight
@@ -553,10 +516,6 @@ class CaptureViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Fit bitmap ke dalam slot dengan mempertahankan aspect ratio asli foto (3:2).
-     * Sisa area diisi putih (letterbox). Tidak ada stretch.
-     */
     private fun fitBitmapIntoSlot(src: Bitmap, slotW: Int, slotH: Int): Bitmap {
         val result = Bitmap.createBitmap(slotW, slotH, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(result)
@@ -566,12 +525,10 @@ class CaptureViewModel @Inject constructor(
         val slotRatio = slotW.toFloat() / slotH.toFloat()
 
         val (drawW, drawH) = if (srcRatio > slotRatio) {
-            // Foto lebih lebar dari slot — fit by width
             val w = slotW
             val h = (slotW / srcRatio).toInt()
             w to h
         } else {
-            // Foto lebih tinggi dari slot — fit by height
             val h = slotH
             val w = (slotH * srcRatio).toInt()
             w to h
@@ -584,21 +541,15 @@ class CaptureViewModel @Inject constructor(
         return result
     }
 
-    /**
-     * Crop bitmap agar mengisi penuh slot tanpa stretch.
-     * Bagian yang keluar dari slot dipotong (center crop).
-     */
     private fun cropBitmapToSlot(src: Bitmap, slotW: Int, slotH: Int): Bitmap {
         val srcRatio = src.width.toFloat() / src.height.toFloat()
         val slotRatio = slotW.toFloat() / slotH.toFloat()
 
         val (scaledW, scaledH) = if (srcRatio > slotRatio) {
-            // Foto lebih lebar — scale by height, crop width
             val h = slotH
             val w = (slotH * srcRatio).toInt()
             w to h
         } else {
-            // Foto lebih tinggi — scale by width, crop height
             val w = slotW
             val h = (slotW / srcRatio).toInt()
             w to h

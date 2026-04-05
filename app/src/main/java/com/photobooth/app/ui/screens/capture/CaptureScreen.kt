@@ -4,10 +4,6 @@ import android.Manifest
 import android.view.ViewGroup
 import android.graphics.SurfaceTexture
 import android.view.TextureView
-import androidx.camera.core.CameraSelector
-import androidx.camera.core.ImageCapture
-import androidx.camera.core.Preview
-import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -21,7 +17,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -29,7 +24,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
@@ -52,31 +46,36 @@ fun CaptureScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    val previewView = remember {
-        PreviewView(context).apply {
+    val isUvc = cameraSource == "uvc"
+
+    // CameraX PreviewView — ONLY created when NOT UVC
+    val previewView = remember(isUvc) {
+        if (isUvc) null
+        else PreviewView(context).apply {
             scaleType = PreviewView.ScaleType.FILL_CENTER
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
             scaleX = -1f // mirror effect for selfie
-            
-            // Use PERFORMANCE mode for better compatibility
             implementationMode = PreviewView.ImplementationMode.PERFORMANCE
         }
     }
 
-    val textureView = remember {
-        TextureView(context).apply {
+    // UVC TextureView — ONLY created when UVC
+    val textureView = remember(isUvc) {
+        if (!isUvc) null
+        else TextureView(context).apply {
+            val tv = this
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
-            // Mirror logic can be applied using scaleX = -1f if needed
             scaleX = -1f
             surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                 override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
-                    viewModel.uvcCameraHelper.setPreviewSurface(surface, width, height)
+                    // Pass textureView reference for getBitmap() capture
+                    viewModel.uvcCameraHelper.setPreviewSurface(surface, width, height, tv)
                 }
                 override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {}
                 override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean = true
@@ -89,15 +88,25 @@ fun CaptureScreen(
         viewModel.loadSession(sessionId, captureMode)
     }
 
-    // Re-bind kamera setiap kali permission granted ATAU cameraSource berubah
+    // Bind camera based on source type
     var isSurfaceReady by remember { mutableStateOf(false) }
-    var boundCameraSource by remember { mutableStateOf<String?>(null) }
+    var hasBound by remember { mutableStateOf(false) }
     
-    LaunchedEffect(cameraPermission.status.isGranted, cameraSource, isSurfaceReady) {
-        if (cameraPermission.status.isGranted && isSurfaceReady && boundCameraSource != cameraSource) {
-            boundCameraSource = cameraSource
-            viewModel.bindCamera(context, lifecycleOwner, previewView)
-        } else if (!cameraPermission.status.isGranted) {
+    LaunchedEffect(cameraSource, isSurfaceReady, cameraPermission.status.isGranted) {
+        if (cameraSource == null) return@LaunchedEffect // Still loading settings
+        if (!isSurfaceReady) return@LaunchedEffect
+        if (hasBound) return@LaunchedEffect
+        
+        if (isUvc) {
+            // UVC: No camera permission needed for USB, just bind directly
+            hasBound = true
+            viewModel.bindUvcCamera()
+        } else if (cameraPermission.status.isGranted) {
+            // CameraX: Need camera permission
+            val pv = previewView ?: return@LaunchedEffect
+            hasBound = true
+            viewModel.bindCameraX(context, lifecycleOwner, pv)
+        } else {
             cameraPermission.launchPermissionRequest()
         }
     }
@@ -108,38 +117,51 @@ fun CaptureScreen(
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
 
-        // Camera preview langsung pakai AndroidView yang sama dengan imageCapture
-        if (cameraPermission.status.isGranted) {
-            if (cameraSource == "uvc") {
-                AndroidView(
-                    factory = { textureView },
-                    modifier = Modifier.fillMaxSize(),
-                    onRelease = { isSurfaceReady = false }
-                )
-            } else {
+        // Camera preview — completely separate paths
+        if (isUvc) {
+            // UVC mode: Only TextureView, NO CameraX involvement
+            textureView?.let { tv ->
                 AndroidView(
                     factory = { 
-                        previewView.also {
-                            // Mark surface ready only once when factory is called
-                            it.post { isSurfaceReady = true }
-                        }
+                        tv.also { it.post { isSurfaceReady = true } }
                     },
                     modifier = Modifier.fillMaxSize(),
                     onRelease = { 
                         isSurfaceReady = false
-                        boundCameraSource = null
+                        hasBound = false
                     }
                 )
             }
-        } else {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Camera permission required", color = Color.White)
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(onClick = { cameraPermission.launchPermissionRequest() }) {
-                        Text("Grant Permission")
+        } else if (cameraSource != null) {
+            // CameraX mode
+            if (cameraPermission.status.isGranted) {
+                previewView?.let { pv ->
+                    AndroidView(
+                        factory = { 
+                            pv.also { it.post { isSurfaceReady = true } }
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                        onRelease = { 
+                            isSurfaceReady = false
+                            hasBound = false
+                        }
+                    )
+                }
+            } else {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Camera permission required", color = Color.White)
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(onClick = { cameraPermission.launchPermissionRequest() }) {
+                            Text("Grant Permission")
+                        }
                     }
                 }
+            }
+        } else {
+            // Loading settings from DataStore
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
             }
         }
 
@@ -255,15 +277,15 @@ fun CaptureScreen(
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = Color.White),
                     contentPadding = PaddingValues(0.dp),
-                    enabled = cameraPermission.status.isGranted
+                    enabled = cameraSource != null
                 ) {
                     Box(
                         modifier = Modifier
                             .size(64.dp)
                             .background(
                                 when (uiState.captureMode) {
-                                    CaptureMode.VIDEO -> Color(0xFFFF5722) // oranye untuk boomerang
-                                    CaptureMode.ANIMATION -> Color(0xFF9C27B0) // ungu untuk GIF
+                                    CaptureMode.VIDEO -> Color(0xFFFF5722)
+                                    CaptureMode.ANIMATION -> Color(0xFF9C27B0)
                                     else -> PrimaryBlue
                                 },
                                 CircleShape

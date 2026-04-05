@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -28,6 +29,8 @@ import com.photobooth.app.data.model.CaptureMode
 import com.photobooth.app.data.model.SessionFeature
 import com.photobooth.app.data.model.activeFeatures
 import com.photobooth.app.ui.components.CameraPreview
+import com.photobooth.app.ui.components.CameraSelectionDialog
+import com.photobooth.app.ui.components.CameraType
 import com.photobooth.app.ui.theme.PrimaryBlue
 import com.photobooth.app.ui.theme.SecondaryBlue
 
@@ -42,9 +45,14 @@ fun FrontpageScreen(
     val selectedSession by viewModel.selectedSession.collectAsState()
     val appSettings by viewModel.appSettings.collectAsState()
 
-    val cameraSelector = when (appSettings.cameraSource) {
+    // Show camera selection dialog on first launch
+    var showCameraDialog by remember { mutableStateOf(true) }
+    var selectedCameraLabel by remember { mutableStateOf<String?>(null) }
+
+    val cameraSelector = when (appSettings?.cameraSource) {
         "front" -> androidx.camera.core.CameraSelector.DEFAULT_FRONT_CAMERA
-        else -> androidx.camera.core.CameraSelector.DEFAULT_BACK_CAMERA
+        "back" -> androidx.camera.core.CameraSelector.DEFAULT_BACK_CAMERA
+        else -> null // UVC or loading — no CameraX preview
     }
 
     // Back handler — jika sudah pilih session, kembali ke daftar session
@@ -53,7 +61,10 @@ fun FrontpageScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        CameraPreview(modifier = Modifier.fillMaxSize(), cameraSelector = cameraSelector)
+        // Camera preview (only for internal cameras, NOT UVC)
+        if (cameraSelector != null) {
+            CameraPreview(modifier = Modifier.fillMaxSize(), cameraSelector = cameraSelector)
+        }
 
         // Gradient overlay
         Box(modifier = Modifier.fillMaxSize().background(
@@ -73,12 +84,41 @@ fun FrontpageScreen(
             } else {
                 Text("📷 Photobooth", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                // Camera switch button
+                IconButton(onClick = { showCameraDialog = true }) {
+                    Icon(Icons.Default.CameraAlt, contentDescription = "Switch Camera", tint = Color.White)
+                }
                 IconButton(onClick = onOpenGallery) {
                     Icon(Icons.Default.PhotoLibrary, contentDescription = "Gallery", tint = Color.White)
                 }
                 IconButton(onClick = onOpenSettings) {
                     Icon(Icons.Default.Settings, contentDescription = "Settings", tint = Color.White)
+                }
+            }
+        }
+
+        // Active camera indicator
+        selectedCameraLabel?.let { label ->
+            Card(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 64.dp),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = PrimaryBlue.copy(alpha = 0.8f))
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Videocam,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 }
             }
         }
@@ -90,13 +130,11 @@ fun FrontpageScreen(
             transitionSpec = { slideInVertically { it } togetherWith slideOutVertically { it } }
         ) { session ->
             if (session == null) {
-                // Tampil daftar session
                 SessionListPanel(
                     sessions = sessions,
                     onSelectSession = { viewModel.selectSession(it) }
                 )
             } else {
-                // Tampil fitur aktif dari session yang dipilih
                 val features = viewModel.getActiveFeatures(session)
                 FeaturePanel(
                     session = session,
@@ -104,6 +142,24 @@ fun FrontpageScreen(
                     onStartCapture = { feature -> onStartCapture(feature.sessionId, feature.mode) }
                 )
             }
+        }
+
+        // Camera selection dialog
+        if (showCameraDialog) {
+            CameraSelectionDialog(
+                onCameraSelected = { option ->
+                    showCameraDialog = false
+                    selectedCameraLabel = option.label
+
+                    // Save to settings
+                    when (option.type) {
+                        CameraType.FRONT -> viewModel.updateCameraSource("front", null)
+                        CameraType.BACK -> viewModel.updateCameraSource("back", null)
+                        CameraType.UVC -> viewModel.updateCameraSource("uvc", option.id)
+                    }
+                },
+                onDismiss = { showCameraDialog = false }
+            )
         }
     }
 }
@@ -153,7 +209,6 @@ private fun SessionCard(session: BoothSession, onClick: () -> Unit) {
             if (session.clientName.isNotBlank()) {
                 Text(session.clientName, color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp, textAlign = TextAlign.Center)
             }
-            // Badge fitur aktif
             val featureCount = session.activeFeatures().size
             Text("$featureCount fitur aktif", color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp)
         }
@@ -171,7 +226,6 @@ private fun FeaturePanel(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Nama session
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(session.name, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             if (session.clientName.isNotBlank()) {

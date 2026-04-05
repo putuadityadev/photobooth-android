@@ -49,4 +49,13 @@ class AppSettingsRepository @Inject constructor(
     suspend fun setExternalCameraId(id: String) {
         context.dataStore.edit { it[EXTERNAL_CAMERA_ID] = id }
     }
+
+    suspend fun updateSettings(settings: AppSettings) {
+        context.dataStore.edit { prefs ->
+            prefs[MIRROR_PREVIEW] = settings.mirrorPreview
+            prefs[SHOW_GALLERY] = settings.showGalleryOnFrontpage
+            prefs[CAMERA_SOURCE] = settings.cameraSource
+            prefs[EXTERNAL_CAMERA_ID] = settings.externalCameraId
+        }
+    }
 }

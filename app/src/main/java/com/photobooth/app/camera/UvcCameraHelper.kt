@@ -4,10 +4,12 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
 import android.hardware.usb.UsbDevice
+import android.hardware.usb.UsbManager
 import android.view.Surface
 import com.serenegiant.usb.USBMonitor
 import com.serenegiant.usb.UVCCamera
 import timber.log.Timber
+import java.nio.ByteBuffer
 import java.util.concurrent.LinkedBlockingQueue
 
 /**
@@ -22,10 +24,18 @@ import java.util.concurrent.LinkedBlockingQueue
  */
 class UvcCameraHelper(private val context: Context) {
 
+    companion object {
+        // Default UVC preview dimensions (safe for most USB cameras)
+        const val DEFAULT_PREVIEW_WIDTH = 640
+        const val DEFAULT_PREVIEW_HEIGHT = 480
+    }
+
     private var usbMonitor: USBMonitor? = null
     private var uvcCamera: UVCCamera? = null
     private var surfaceTexture: SurfaceTexture? = null
     private var previewSurface: Surface? = null
+    private var currentPreviewWidth = DEFAULT_PREVIEW_WIDTH
+    private var currentPreviewHeight = DEFAULT_PREVIEW_HEIGHT
 
     // Callback
     var onDeviceConnected: ((UsbDevice) -> Unit)? = null
@@ -110,18 +120,22 @@ class UvcCameraHelper(private val context: Context) {
             // Set format — Sony ZV-E10 support MJPEG
             try {
                 camera.setPreviewSize(
-                    UVCCamera.DEFAULT_PREVIEW_WIDTH,
-                    UVCCamera.DEFAULT_PREVIEW_HEIGHT,
+                    DEFAULT_PREVIEW_WIDTH,
+                    DEFAULT_PREVIEW_HEIGHT,
                     UVCCamera.FRAME_FORMAT_MJPEG
                 )
+                currentPreviewWidth = DEFAULT_PREVIEW_WIDTH
+                currentPreviewHeight = DEFAULT_PREVIEW_HEIGHT
             } catch (e: Exception) {
                 // Fallback ke YUV
                 try {
                     camera.setPreviewSize(
-                        UVCCamera.DEFAULT_PREVIEW_WIDTH,
-                        UVCCamera.DEFAULT_PREVIEW_HEIGHT,
+                        DEFAULT_PREVIEW_WIDTH,
+                        DEFAULT_PREVIEW_HEIGHT,
                         UVCCamera.FRAME_FORMAT_YUYV
                     )
+                    currentPreviewWidth = DEFAULT_PREVIEW_WIDTH
+                    currentPreviewHeight = DEFAULT_PREVIEW_HEIGHT
                 } catch (e2: Exception) {
                     Timber.e(e2, "Failed to set preview size")
                     camera.destroy()
@@ -133,8 +147,8 @@ class UvcCameraHelper(private val context: Context) {
             uvcCamera = camera
 
             // Start preview jika surface sudah siap
-            previewSurface?.let { surface ->
-                startPreview(camera, UVCCamera.DEFAULT_PREVIEW_WIDTH, UVCCamera.DEFAULT_PREVIEW_HEIGHT)
+            previewSurface?.let { _ ->
+                startPreview(camera, currentPreviewWidth, currentPreviewHeight)
             }
 
             onCameraOpened?.invoke()
@@ -168,8 +182,10 @@ class UvcCameraHelper(private val context: Context) {
         }
 
         try {
+            val width = currentPreviewWidth
+            val height = currentPreviewHeight
             // Ambil frame dari kamera
-            camera.setFrameCallback({ frame, width, height ->
+            camera.setFrameCallback({ frame: ByteBuffer ->
                 try {
                     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                     bitmap.copyPixelsFromBuffer(frame)
@@ -200,6 +216,12 @@ class UvcCameraHelper(private val context: Context) {
     }
 
     fun getConnectedDevices(): List<UsbDevice> {
-        return usbMonitor?.deviceList?.values?.toList() ?: emptyList()
+        return try {
+            val usbManager = context.getSystemService(Context.USB_SERVICE) as UsbManager
+            usbManager.deviceList.values.toList()
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to get connected devices")
+            emptyList()
+        }
     }
 }

@@ -29,7 +29,7 @@ class AppSettingsRepository @Inject constructor(
         AppSettings(
             mirrorPreview = prefs[MIRROR_PREVIEW] ?: true,
             showGalleryOnFrontpage = prefs[SHOW_GALLERY] ?: true,
-            cameraSource = prefs[CAMERA_SOURCE] ?: "back",
+            cameraSource = prefs[CAMERA_SOURCE] ?: "front",
             externalCameraId = prefs[EXTERNAL_CAMERA_ID] ?: "",
         )
     }

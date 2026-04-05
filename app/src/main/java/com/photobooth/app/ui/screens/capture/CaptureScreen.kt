@@ -2,6 +2,8 @@ package com.photobooth.app.ui.screens.capture
 
 import android.Manifest
 import android.view.ViewGroup
+import android.graphics.SurfaceTexture
+import android.view.TextureView
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.Preview
@@ -57,7 +59,29 @@ fun CaptureScreen(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
-            scaleX = -1f // mirror effect
+            scaleX = -1f // mirror effect for selfie
+            
+            // Use PERFORMANCE mode for better compatibility
+            implementationMode = PreviewView.ImplementationMode.PERFORMANCE
+        }
+    }
+
+    val textureView = remember {
+        TextureView(context).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            // Mirror logic can be applied using scaleX = -1f if needed
+            scaleX = -1f
+            surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
+                    viewModel.uvcCameraHelper.setPreviewSurface(surface, width, height)
+                }
+                override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {}
+                override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean = true
+                override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {}
+            }
         }
     }
 
@@ -66,10 +90,14 @@ fun CaptureScreen(
     }
 
     // Re-bind kamera setiap kali permission granted ATAU cameraSource berubah
-    LaunchedEffect(cameraPermission.status.isGranted, cameraSource) {
-        if (cameraPermission.status.isGranted) {
+    var isSurfaceReady by remember { mutableStateOf(false) }
+    var boundCameraSource by remember { mutableStateOf<String?>(null) }
+    
+    LaunchedEffect(cameraPermission.status.isGranted, cameraSource, isSurfaceReady) {
+        if (cameraPermission.status.isGranted && isSurfaceReady && boundCameraSource != cameraSource) {
+            boundCameraSource = cameraSource
             viewModel.bindCamera(context, lifecycleOwner, previewView)
-        } else {
+        } else if (!cameraPermission.status.isGranted) {
             cameraPermission.launchPermissionRequest()
         }
     }
@@ -82,10 +110,27 @@ fun CaptureScreen(
 
         // Camera preview langsung pakai AndroidView yang sama dengan imageCapture
         if (cameraPermission.status.isGranted) {
-            AndroidView(
-                factory = { previewView },
-                modifier = Modifier.fillMaxSize()
-            )
+            if (cameraSource == "uvc") {
+                AndroidView(
+                    factory = { textureView },
+                    modifier = Modifier.fillMaxSize(),
+                    onRelease = { isSurfaceReady = false }
+                )
+            } else {
+                AndroidView(
+                    factory = { 
+                        previewView.also {
+                            // Mark surface ready only once when factory is called
+                            it.post { isSurfaceReady = true }
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                    onRelease = { 
+                        isSurfaceReady = false
+                        boundCameraSource = null
+                    }
+                )
+            }
         } else {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {

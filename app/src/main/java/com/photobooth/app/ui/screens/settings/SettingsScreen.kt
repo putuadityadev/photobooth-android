@@ -260,7 +260,7 @@ private fun CameraSourceSelector(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
 
-    // Deteksi semua kamera yang tersedia via CameraX
+    // Deteksi kamera internal via Camera2 API
     val cameraManager = remember {
         context.getSystemService(android.content.Context.CAMERA_SERVICE) as android.hardware.camera2.CameraManager
     }
@@ -287,12 +287,46 @@ private fun CameraSourceSelector(
         }
     }
 
+    // Deteksi USB devices (UVC cameras) via UsbManager
+    var usbDeviceRefreshKey by remember { mutableIntStateOf(0) }
+    val usbDevices = remember(usbDeviceRefreshKey) {
+        try {
+            val usbManager = context.getSystemService(android.content.Context.USB_SERVICE) as android.hardware.usb.UsbManager
+            usbManager.deviceList.values.filter { device ->
+                // Check device class = 0x0E (Video) or 0x06 (Still Image)
+                if (device.deviceClass == 0x0E || device.deviceClass == 0x06) return@filter true
+                // Check interface class
+                for (i in 0 until device.interfaceCount) {
+                    val ifaceClass = device.getInterface(i).interfaceClass
+                    if (ifaceClass == 0x0E || ifaceClass == 0x06 || ifaceClass == 0xFF) return@filter true
+                }
+                false
+            }.toList()
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    // Deteksi semua USB devices (untuk debug)
+    val allUsbDevices = remember(usbDeviceRefreshKey) {
+        try {
+            val usbManager = context.getSystemService(android.content.Context.USB_SERVICE) as android.hardware.usb.UsbManager
+            usbManager.deviceList.values.toList()
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = SurfaceVariant)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Sumber Kamera", color = Color.White, fontWeight = FontWeight.SemiBold)
             Text("Pilih kamera yang akan digunakan untuk capture",
                 color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+
+            // ── Kamera Internal ──────────────────────────────────
+            Text("📱 Kamera Internal", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
 
             availableCameras.forEach { (id, label, source) ->
                 val isSelected = if (source == "external") {
@@ -322,17 +356,89 @@ private fun CameraSourceSelector(
                         colors = RadioButtonDefaults.colors(selectedColor = PrimaryBlue)
                     )
                     Spacer(Modifier.width(8.dp))
-                    Column {
-                        Text(label, color = Color.White, fontSize = 13.sp)
-                        if (source == "external") {
-                            Text("Kamera USB/OTG — sambungkan sebelum memilih",
-                                color = Color(0xFFFFB74D), fontSize = 11.sp)
-                        }
-                    }
+                    Text(label, color = Color.White, fontSize = 13.sp)
                 }
             }
 
-            if (availableCameras.isEmpty()) {
+            // ── USB Kamera Eksternal ─────────────────────────────
+            HorizontalDivider(color = Color.White.copy(alpha = 0.1f), modifier = Modifier.padding(vertical = 4.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("🔌 Kamera USB Eksternal", color = Color.White.copy(alpha = 0.7f),
+                    fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f))
+                TextButton(onClick = { usbDeviceRefreshKey++ }) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Refresh",
+                        tint = PrimaryBlue, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Refresh", color = PrimaryBlue, fontSize = 11.sp)
+                }
+            }
+
+            if (usbDevices.isNotEmpty()) {
+                usbDevices.forEach { device ->
+                    val manufacturer = device.manufacturerName ?: "Unknown"
+                    val product = device.productName ?: "USB Camera"
+                    val deviceLabel = "$manufacturer $product"
+                    val deviceId = "usb_${device.deviceId}"
+                    val isSelected = appSettings.cameraSource == "uvc" && appSettings.externalCameraId == deviceId
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .background(
+                                if (isSelected) PrimaryBlue.copy(alpha = 0.2f) else Color.Transparent,
+                                RoundedCornerShape(8.dp)
+                            )
+                            .clickable {
+                                onSelectSource("uvc")
+                                onSelectExternalId(deviceId)
+                            }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = isSelected,
+                            onClick = {
+                                onSelectSource("uvc")
+                                onSelectExternalId(deviceId)
+                            },
+                            colors = RadioButtonDefaults.colors(selectedColor = PrimaryBlue)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Column {
+                            Text(deviceLabel, color = Color.White, fontSize = 13.sp)
+                            Text("VID: 0x${String.format("%04X", device.vendorId)} · PID: 0x${String.format("%04X", device.productId)}",
+                                color = Color.White.copy(alpha = 0.5f), fontSize = 10.sp)
+                        }
+                    }
+                }
+            } else {
+                // Debug: tampilkan semua USB devices yang terhubung
+                if (allUsbDevices.isNotEmpty()) {
+                    Text("⚠️ USB device terdeteksi tapi bukan kamera UVC:",
+                        color = Color(0xFFFFB74D), fontSize = 11.sp)
+                    allUsbDevices.forEach { device ->
+                        val manufacturer = device.manufacturerName ?: "?"
+                        val product = device.productName ?: "?"
+                        Text("  • $manufacturer $product (class: 0x${String.format("%02X", device.deviceClass)}, VID: 0x${String.format("%04X", device.vendorId)})",
+                            color = Color.White.copy(alpha = 0.5f), fontSize = 10.sp)
+                        // Tampilkan interface classes untuk debug
+                        for (i in 0 until device.interfaceCount) {
+                            val iface = device.getInterface(i)
+                            Text("    ↳ Interface $i: class=0x${String.format("%02X", iface.interfaceClass)} subclass=0x${String.format("%02X", iface.interfaceSubclass)}",
+                                color = Color.White.copy(alpha = 0.4f), fontSize = 9.sp)
+                        }
+                    }
+                } else {
+                    Text("Tidak ada USB device terdeteksi. Pastikan kabel terhubung.",
+                        color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp)
+                }
+            }
+
+            if (availableCameras.isEmpty() && usbDevices.isEmpty()) {
                 Text("Tidak ada kamera terdeteksi", color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp)
             }
 
@@ -341,12 +447,18 @@ private fun CameraSourceSelector(
             Text("💡 Cara sambungkan Sony ZV-E10 / Canon M50II", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Text(
                 "1. Update firmware kamera ke versi terbaru\n" +
-                "2. Di kamera Sony: MENU → Camera Settings2 → USB Streaming\n" +
-                "   Di Canon: pilih mode 'Movie' lalu sambungkan USB\n" +
-                "3. Sambungkan kabel USB-C ke HP\n" +
-                "4. Izinkan akses USB saat muncul dialog\n" +
-                "5. Kamera akan muncul di daftar di atas\n\n" +
-                "Samsung S25 support USB Host mode secara default.",
+                "2. Di kamera Sony:\n" +
+                "   MENU → Network → Ctrl w/ Smartphone → OFF\n" +
+                "   MENU → Setup → USB Connection → PC Remote\n" +
+                "   (bukan 'USB Streaming' — mode itu untuk HDMI capture card)\n" +
+                "3. Di Canon: pilih mode 'Movie' lalu sambungkan USB\n" +
+                "4. Sambungkan kabel USB-C ke HP\n" +
+                "5. Izinkan akses USB saat muncul dialog\n" +
+                "6. Tekan tombol 'Refresh' di atas\n" +
+                "7. Kamera akan muncul di daftar USB di atas\n\n" +
+                "⚠️ Mode 'PC Remote' di Sony berbeda dari 'USB Streaming'.\n" +
+                "PC Remote = kontrol kamera via USB (UVC compatible)\n" +
+                "USB Streaming = webcam mode (mungkin tidak terdeteksi sebagai UVC di HP)",
                 color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp
             )
         }

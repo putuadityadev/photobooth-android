@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UVC (USB Video Class) cameras - class 0x0E -->
+    <usb-device class="14" />
+    
+    <!-- Sony cameras (VID: 0x054C) -->
+    <usb-device vendor-id="1356" />
+    
+    <!-- Canon cameras (VID: 0x04A9) -->
+    <usb-device vendor-id="1193" />
+    
+    <!-- Nikon cameras (VID: 0x04B0) -->
+    <usb-device vendor-id="1200" />
+    
+    <!-- Fujifilm cameras (VID: 0x04CB) -->
+    <usb-device vendor-id="1227" />
+    
+    <!-- Logitech webcams (VID: 0x046D) -->
+    <usb-device vendor-id="1133" />
+</resources>

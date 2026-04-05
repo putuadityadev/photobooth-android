@@ -1,4 +1,4 @@
-﻿plugins {
+plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("com.google.devtools.ksp")
@@ -13,7 +13,7 @@ android {
     defaultConfig {
         applicationId = "com.photobooth.app"
         minSdk = 26  // Android 8.0 - support untuk Xiaomi Pad 5 & Samsung S25
-        targetSdk = 34
+        targetSdk = 33
         versionCode = 1
         versionName = "1.0.0"
 
@@ -98,7 +98,12 @@ dependencies {
     // Versi 3.2.7 adalah versi stabil terakhir yang tersedia di JitPack
     implementation("io.coil-kt:coil-compose:2.5.0")
     // UVC Camera untuk kamera eksternal via USB OTG (Sony ZV-E10, Canon, dll)
-    implementation("com.github.jiangdongguo:AndroidUSBCamera:3.2.7")
+    // Exclude transitive dependencies yang broken di JitPack (401 Unauthorized)
+    implementation("com.github.jiangdongguo:AndroidUSBCamera:3.2.7") {
+        exclude(group = "com.gyf.immersionbar", module = "immersionbar")
+        exclude(group = "com.zlc.glide", module = "webpdecoder")
+        exclude(group = "com.github.bumptech.glide")
+    }
     implementation("io.coil-kt:coil-gif:2.5.0")
     
     // Kotlinx Serialization
